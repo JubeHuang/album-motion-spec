@@ -132,11 +132,12 @@ footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--mute);fo
 .big{position:absolute;left:146px;top:399px;width:120px;height:120px;border:0;background:transparent;padding:0;cursor:pointer;transition:opacity .2s ease-out}
 .big svg{display:block;filter:drop-shadow(0 0 10px rgba(0,0,0,.12))}
 .vw.playing .big{opacity:0;pointer-events:none}
-.vbar{position:absolute;left:0;right:0;bottom:64px;padding:4px 16px 4px 4px;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.5);color:#fff;font-size:12px;line-height:16px;letter-spacing:.4px}
-.vbar .t0{width:25px;flex:none}
+.vbar{position:absolute;left:0;right:0;bottom:64px;padding:4px 16px 4px 4px;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.5);color:#fff;font-size:14px;line-height:20px;letter-spacing:.25px;font-variant-numeric:tabular-nums}
+.vbar span{flex:none}
 .trk{position:relative;flex:1;height:24px}
 .trk::before{content:"";position:absolute;left:0;right:0;top:11px;height:2px;border-radius:1px;background:#9f9f9f}
-.trk i{position:absolute;left:0;top:8px;width:8px;height:8px;border-radius:4px;background:#fff}
+.trk::after{content:"";position:absolute;left:0;top:11px;width:calc(var(--p,0) * (100% - 8px) + 4px);height:2px;border-radius:1px;background:#fff}
+.trk i{position:absolute;z-index:1;left:calc(var(--p,0) * (100% - 8px));top:8px;width:8px;height:8px;border-radius:4px;background:#fff}
 .vtop,.vtool,.vbar{transition:opacity .2s ease-out}
 .vw.bare .vtop,.vw.bare .vtool,.vw.bare .vbar{opacity:0;pointer-events:none}
 .ipa,.vw.playing .ip{display:none}
@@ -198,7 +199,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--mute);fo
       </div>
       <div class="spec">
         <h2><span class="num">1</span>全屏的點擊：隱藏工具列、影片播放</h2>
-        <p>全屏時點一下上下工具列以外的畫面，照片和影片的反應相同：隱藏或顯示上下工具列。影片只有按播放鍵才會播放。示範裡的影片不會真的播放，時間固定在 0:00。</p>
+        <p>全屏時點一下上下工具列以外的畫面，照片和影片的反應相同：隱藏或顯示上下工具列。影片只有按播放鍵才會播放。示範裡的影片不會真的播放：按播放後時間直接跳到 0:23，時間軸的點點與已播放段停在對應位置。</p>
         <h3>點畫面（照片與影片相同）</h3>
         <ol class="flow">
           <li>點一下上下工具列以外的地方，頂部導航列與下方工具列一起淡出隱藏。影片的播放列屬於下方工具列，一起隱藏；中央播放鍵不隱藏。</li>
@@ -401,6 +402,8 @@ const T_TOP = 72, T_BOT = 785, T_BOT_SEL = 717, SC_TOP = 38, HIDE_MS = 1500;
 
 // taps on the bars (buttons or the space between them) never hide the bars
 const BARS = 'button,.sbar,.vtop,.vtool,.vbar';
+const PLAY_AT = '0:23';   // where the demo video sits once play is pressed
+const secs = t => { const [m, s] = t.split(':').map(Number); return m * 60 + s; };
 
 // pull-down-to-close, shared by the album and chat viewers
 const PULL_FULL = 400, PULL_MIN_K = 0.7, CLOSE_DIST = 120, FLICK = 0.5;
@@ -611,7 +614,17 @@ class Phone {
   // full-size picture for item i; a demo can swap in its own photo for one item
   src(i) { return this.o.img && this.o.img.i === i ? this.o.img.l : full(ALL[i].p); }
   setBare(b) { this.bare = b; if (this.vw) this.vw.classList.toggle('bare', b); }
-  setPlay(p) { this.playing = p; if (this.vw) this.vw.classList.toggle('playing', p); }
+  // the demo video never really plays: pressing play jumps the time to 0:23 and parks the dot there; pause keeps it
+  setPlay(p) {
+    this.playing = p;
+    const v = this.vw; if (!v) return;
+    v.classList.toggle('playing', p);
+    const bar = v.querySelector('.vbar');
+    if (p && bar) {
+      bar.querySelector('.t0').textContent = PLAY_AT;
+      bar.style.setProperty('--p', Math.min(1, secs(PLAY_AT) / secs(ALL[this.vi].time)));
+    }
+  }
   place(el, b) { el.style.left = b[0] + 'px'; el.style.top = b[1] + 'px'; el.style.width = b[2] + 'px'; el.style.height = b[3] + 'px'; }
   // flow 1 of section 2: a chat sits on top of the album; its photo opens full screen
   showChat(i) {
